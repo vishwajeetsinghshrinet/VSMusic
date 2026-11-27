@@ -27,6 +27,10 @@ VSMusic is currently being developed as a personal music player that can run dir
 - 🌑 Dark neumorphic design
 - 📴 Offline metadata processing
 - 🌐 GitHub Pages deployment
+- 📲 Installable PWA app shell with offline support
+- 🎛️ Phone lock-screen / headset controls where Media Session is supported
+- 📊 Audio visualizer while music is playing
+- 📁 Remembered music-folder shortcut on supported browsers
 
 ## Technologies
 
@@ -72,6 +76,12 @@ VSMusic
 HTML5 Audio Player
 
 Music is played locally in the browser.
+
+## Install on a phone
+
+Open the deployed site over HTTPS, then use the browser's **Install app** option. On Android Chrome, it is in the browser menu. On iPhone Safari, use **Share → Add to Home Screen**.
+
+The app shell works offline after its first successful visit. Music files are never uploaded, but browsers do not retain access to arbitrary local files after a full restart, so select your tracks again when reopening the app.
 
 Metadata
 

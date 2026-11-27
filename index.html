@@ -6,6 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <meta name="description" content="VSMusic - A modern web music player.">
+    <meta name="theme-color" content="#1b1f24">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="assets/icons/icon.svg">
 
     <title>VSMusic</title>
 
@@ -16,13 +22,30 @@
 
     <!-- Header -->
     <header class="app-header">
-        <div class="logo">
-            <h1>VSMusic</h1>
+        <div class="logo" aria-label="Music">
+            <span class="brand-mark" aria-hidden="true">
+                <span class="note note-one">♪</span>
+                <span class="note note-two">♫</span>
+                <span class="note note-three">♪</span>
+            </span>
         </div>
-
-        <button type="button" class="menu-button" aria-label="Open menu">
-            ☰
-        </button>
+        <div class="header-actions">
+            <span class="offline-badge"><i></i> Local player</span>
+            <div class="theme-switcher" role="group" aria-label="Theme settings">
+                <button type="button" class="theme-button" data-theme="purple" aria-label="Purple theme" aria-pressed="true">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M8.5 15.5C7 14.4 6 12.4 6 10a6 6 0 1 1 12 0c0 2.4-1 4.4-2.5 5.5-.6.5-1 1.2-1.1 2H9.6c-.1-.8-.5-1.5-1.1-2Z"/></svg>
+                </button>
+                <button type="button" class="theme-button" data-theme="light" aria-label="Light theme" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                </button>
+                <button type="button" class="theme-button" data-theme="amoled" aria-label="AMOLED dark theme" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 15.8A9 9 0 0 1 8.2 3.4 9 9 0 1 0 20.6 15.8Z"/></svg>
+                </button>
+            </div>
+            <button type="button" id="installAppButton" class="install-shortcut" aria-label="Install Music app" title="Install Music app" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg>
+            </button>
+        </div>
     </header>
 
 
@@ -33,7 +56,7 @@
         <section class="search-section">
             <label for="searchInput">Search music</label>
 
-            <input type="search" id="searchInput" placeholder="Search songs, artists...">
+            <input type="search" id="searchInput" placeholder="Search your library">
         </section>
 
 
@@ -41,37 +64,41 @@
         <section class="music-library">
 
             <div class="section-header">
-                <h2>My Music</h2>
+                <div>
+                    <h2>My Music</h2>
+                    <p id="libraryCount" class="library-count">No songs added</p>
+                </div>
 
-                <button type="button" id="selectMusicButton">
-                    Add Music
-                </button>
+                <div class="library-actions">
+                    <button type="button" id="openFolderButton" hidden>Open folder</button>
+                    <button type="button" id="selectMusicButton">Add Music</button>
+                </div>
+            </div>
+
+            <div class="library-filters" role="group" aria-label="Library filter">
+                <button type="button" class="filter-button active" data-filter="all" aria-pressed="true">All songs</button>
+                <button type="button" class="filter-button" data-filter="favorites" aria-pressed="false">Favorites</button>
             </div>
 
             <input type="file" id="musicFiles" accept="audio/*" multiple hidden>
 
-            <!-- Song List -->
-            <div class="song-list">
-
-                <article class="song-item">
-
-                    <div class="song-cover">
-                        <span>♪</span>
-                    </div>
-
-                    <div class="song-info">
-                        <h3>Song Title</h3>
-                        <p>Artist Name</p>
-                    </div>
-
-                    <button type="button" class="song-menu" aria-label="Song options">
-                        ⋮
-                    </button>
-
-                </article>
-
+            <div id="emptyLibrary" class="empty-library">
+                <span aria-hidden="true">♪</span>
+                <p>Build your library from music already on this phone. Your files stay private.</p>
             </div>
+            <div class="song-list" aria-live="polite"></div>
 
+        </section>
+
+        <section class="recently-played" aria-labelledby="recentHeading">
+            <div class="section-header">
+                <div>
+                    <h2 id="recentHeading">Recently Played</h2>
+                    <p class="library-count">Your last 8 tracks</p>
+                </div>
+            </div>
+            <div id="recentList" class="recent-list"></div>
+            <p id="emptyRecent" class="recent-empty">Play a song and it will appear here.</p>
         </section>
 
 
@@ -82,6 +109,7 @@
 
             <div class="album-art">
                 <span>♪</span>
+                <canvas id="visualizer" aria-hidden="true"></canvas>
             </div>
 
             <div class="current-song">
@@ -111,26 +139,26 @@
 
 
             <!-- Player Controls -->
-            <div class="player-controls">
+            <div class="player-controls" aria-label="Playback controls">
 
-                <button type="button" id="shuffleButton" aria-label="Shuffle">
-                    🔀
+                <button type="button" id="shuffleButton" aria-label="Shuffle" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
                 </button>
 
                 <button type="button" id="previousButton" aria-label="Previous song">
-                    ⏮
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 6l-8 6 8 6V6Z"/></svg>
                 </button>
 
                 <button type="button" id="playButton" aria-label="Play">
-                    ▶
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7V5Z"/></svg>
                 </button>
 
                 <button type="button" id="nextButton" aria-label="Next song">
-                    ⏭
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 6l8 6-8 6V6Z"/></svg>
                 </button>
 
-                <button type="button" id="repeatButton" aria-label="Repeat">
-                    🔁
+                <button type="button" id="repeatButton" aria-label="Repeat current song" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m17 1 4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg>
                 </button>
 
             </div>
@@ -148,76 +176,11 @@
 
             <!-- HTML Audio Element -->
             <audio id="audioPlayer"></audio>
-
-        </section>
-
-
-        <!-- Playlists -->
-        <section class="playlists">
-
-            <div class="section-header">
-                <h2>Playlists</h2>
-
-                <button type="button" id="createPlaylistButton">
-                    + Create
-                </button>
-            </div>
-
-            <div class="playlist-list">
-
-                <article class="playlist-item">
-                    <div class="playlist-cover">
-                        ♪
-                    </div>
-
-                    <div>
-                        <h3>Favorites</h3>
-                        <p>0 songs</p>
-                    </div>
-                </article>
-
-                <article class="playlist-item">
-                    <div class="playlist-cover">
-                        ♪
-                    </div>
-
-                    <div>
-                        <h3>Recently Played</h3>
-                        <p>0 songs</p>
-                    </div>
-                </article>
-
-            </div>
+            <p id="playerStatus" class="player-status" role="status" aria-live="polite"></p>
 
         </section>
 
     </main>
-
-
-    <!-- Bottom Navigation -->
-    <nav class="bottom-navigation" aria-label="Main navigation">
-
-        <button type="button" class="nav-item">
-            <span>⌂</span>
-            <span>Home</span>
-        </button>
-
-        <button type="button" class="nav-item">
-            <span>♫</span>
-            <span>Songs</span>
-        </button>
-
-        <button type="button" class="nav-item">
-            <span>♥</span>
-            <span>Favorites</span>
-        </button>
-
-        <button type="button" class="nav-item">
-            <span>☰</span>
-            <span>Playlists</span>
-        </button>
-
-    </nav>
 
 
     <!-- JavaScript -->
